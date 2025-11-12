@@ -5,15 +5,29 @@ import { Send, Loader2, AlertCircle, CheckCircle, Bot, User } from 'lucide-react
 
 const API_URL = 'https://plataforma-agentica.onrender.com';
 
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+  workflow_type?: string;
+  metadata?: any;
+  isError?: boolean;
+}
+
+interface Status {
+  type: 'idle' | 'success' | 'warning' | 'error';
+  message: string;
+}
+
 export default function MetaAdsAgent() {
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState<Message[]>([
     { role: 'assistant', content: '¡Hola! Soy tu asistente de Meta Ads. ¿En qué puedo ayudarte hoy?', timestamp: new Date() }
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState({ type: 'idle', message: '' });
+  const [status, setStatus] = useState<Status>({ type: 'idle', message: '' });
   const [threadId] = useState(() => `thread_${Date.now()}`);
-  const messagesEndRef = useRef(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -44,7 +58,7 @@ export default function MetaAdsAgent() {
   const sendMessage = async () => {
     if (!input.trim() || loading) return;
 
-    const userMessage = { role: 'user', content: input, timestamp: new Date() };
+    const userMessage: Message = { role: 'user', content: input, timestamp: new Date() };
     setMessages(prev => [...prev, userMessage]);
     const currentInput = input;
     setInput('');
@@ -66,7 +80,7 @@ export default function MetaAdsAgent() {
       }
 
       const data = await response.json();
-      const assistantMessage = {
+      const assistantMessage: Message = {
         role: 'assistant',
         content: data.content,
         workflow_type: data.workflow_type,
@@ -79,7 +93,7 @@ export default function MetaAdsAgent() {
     } catch (error) {
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: `Error: ${error.message}. Por favor, verifica que la API esté funcionando.`,
+        content: `Error: ${error instanceof Error ? error.message : 'Unknown error'}. Por favor, verifica que la API esté funcionando.`,
         timestamp: new Date(),
         isError: true
       }]);
@@ -89,7 +103,7 @@ export default function MetaAdsAgent() {
     }
   };
 
-  const handleKeyPress = (e) => {
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
